@@ -21,21 +21,59 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 60px;
+    padding: 40px 90px;
   }
-  .emoji { font-size: 150px; line-height: 1; margin-bottom: 22px; }
-  .label { font-size: 26px; font-weight: 700; color: #6b6478; margin-bottom: 10px; }
-  .name { font-size: 58px; font-weight: 800; color: #1f1b2e; margin-bottom: 28px; }
-  .desc { font-size: 28px; color: #1f1b2e; line-height: 1.6; max-width: 920px; margin-bottom: 44px; }
-  .watermark { font-size: 25px; font-weight: 700; color: #7c5cff; }
+  .top { display: flex; align-items: center; gap: 28px; margin-bottom: 22px; }
+  .emoji { font-size: 96px; line-height: 1; }
+  .top-text { text-align: left; }
+  .label { font-size: 20px; font-weight: 700; color: #6b6478; margin-bottom: 4px; }
+  .name { font-size: 42px; font-weight: 800; color: #1f1b2e; margin-bottom: 8px; }
+  .desc { font-size: 19px; color: #1f1b2e; line-height: 1.5; max-width: 480px; }
+
+  .score-box {
+    width: 100%;
+    max-width: 780px;
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 18px 26px;
+    box-shadow: 0 8px 24px rgba(124, 92, 255, 0.12);
+  }
+  .score-row { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; }
+  .score-row:last-child { margin-bottom: 0; }
+  .s-name { width: 190px; flex-shrink: 0; text-align: left; font-size: 16px; font-weight: 700; color: #1f1b2e; }
+  .s-track { display: block; flex: 1; height: 12px; background: #ece8f7; border-radius: 999px; overflow: hidden; }
+  .s-fill { display: block; height: 100%; min-width: 3px; background: #c9c3e0; border-radius: 999px; }
+  .score-row.is-best .s-name { color: #7c5cff; }
+  .score-row.is-best .s-fill { background: linear-gradient(90deg, #7c5cff, #ff6fa5); }
+
+  .watermark {
+    margin-top: 20px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #7c5cff;
+  }
 </style>
 </head>
 <body>
   <div class="card">
-    <div class="emoji">{{ tier.emoji }}</div>
-    <div class="label">나의 유형은...</div>
-    <div class="name">{{ tier.name }}</div>
-    <div class="desc">{{ tier.desc }}</div>
+    <div class="top">
+      <div class="emoji">{{ tier.emoji }}</div>
+      <div class="top-text">
+        <div class="label">나의 유형은...</div>
+        <div class="name">{{ tier.name }}</div>
+        <div class="desc">{{ tier.desc }}</div>
+      </div>
+    </div>
+
+    <div class="score-box">
+      {% for row in score_bars %}
+      <div class="score-row {% if row.is_best %}is-best{% endif %}">
+        <span class="s-name">{% if row.is_best %}👑 {% endif %}{{ row.tier.emoji }} {{ row.tier.name }}</span>
+        <span class="s-track"><span class="s-fill" style="width:{{ row.pct }}%"></span></span>
+      </div>
+      {% endfor %}
+    </div>
+
     <div class="watermark">{{ category.emoji }} {{ category.short_title }} 유형테스트</div>
   </div>
 </body>

@@ -4,7 +4,7 @@ from django.shortcuts import render, redirect
 from django.templatetags.static import static
 from django.urls import reverse
 
-from .data import CATEGORIES, get_category, score_answers
+from .data import CATEGORIES, build_ideal_answers, get_category, score_answers
 
 
 def index(request):
@@ -141,4 +141,18 @@ def og_preview(request, slug, tier_code):
     tier = next((t for t in category["tiers"] if t["code"] == tier_code), None)
     if tier is None:
         raise Http404("존재하지 않는 티어입니다.")
-    return render(request, "quiz/og_card.html", {"category": category, "tier": tier})
+
+    # 실제 사용자 답변이 없으니, 이 티어를 가장 확실하게 대표하는 답변으로
+    # 채점 로직을 그대로 돌려서 그래프 비율을 만든다 (숫자를 임의로 지어내지 않음)
+    ideal_answers = build_ideal_answers(category, tier)
+    _tier, _axis_result, tier_scores = score_answers(category, ideal_answers)
+    score_bars = [
+        {"tier": t, "pct": pct, "is_best": t["quadrant"] == tier["quadrant"]}
+        for t, pct in tier_scores
+    ]
+
+    return render(
+        request,
+        "quiz/og_card.html",
+        {"category": category, "tier": tier, "score_bars": score_bars},
+    )

@@ -646,3 +646,42 @@ def score_answers(category, answers):
     }
 
     return tier, axis_result, tier_scores
+
+
+def build_ideal_answers(category, tier):
+    """주어진 티어의 quadrant를 극단적으로 만족하는 답변 조합을 만든다.
+
+    실제 사용자 답변이 아니라, og:image 미리보기 카드처럼 "이 티어가 나오면
+    점수 그래프가 대략 이런 모양이다"를 보여주기 위한 대표값이 필요할 때 쓴다.
+    (og:image는 문항 조합별로 매번 만들 수 없어서 4카테고리x5티어 = 20장을
+    미리 캡처해두는데, 그때 각 티어를 "가장 확실하게" 나타내는 답변으로
+    score_answers()를 돌리면 실제 스코어링 로직과 어긋나지 않는 그래프가 나온다)
+    """
+    axis_questions = {"A": [], "B": []}
+    for i, q in enumerate(category["questions"]):
+        axis_questions[q["axis"]].append(i)
+
+    quadrant = tier["quadrant"]
+    if quadrant == "NEUTRAL":
+        want = {"A": "N", "B": "N"}
+    else:
+        want = {"A": quadrant[0], "B": quadrant[1]}
+
+    answers = [None] * len(category["questions"])
+    for axis in ("A", "B"):
+        idxs = axis_questions[axis]
+        if want[axis] == "N":
+            # 절반은 +2, 절반은 -2로 골라서 평균이 0 근처(중립)가 되게 함
+            picks = (["H", "L"] * len(idxs))[: len(idxs)]
+        elif want[axis] == "H":
+            picks = ["H"] * len(idxs)
+        else:
+            picks = ["L"] * len(idxs)
+
+        for qi, pick in zip(idxs, picks):
+            q = category["questions"][qi]
+            target_value = 2 if pick == "H" else -2
+            letter = next(l for l, _text, v in q["choices"] if v == target_value)
+            answers[qi] = letter
+
+    return answers

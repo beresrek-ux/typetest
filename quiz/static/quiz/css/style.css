@@ -193,6 +193,16 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* 결과 페이지 */
+/* 캡처/공유 대상(#share-card) - 결과 카드 + 점수 그래프를 한 이미지로 묶어서
+   보여주기 위한 감싸는 배경. 안쪽 두 카드는 각자 스타일 그대로 유지 */
+.share-card-wrap {
+  background: linear-gradient(160deg, #ede9fe 0%, #fdf2f8 100%);
+  border-radius: calc(var(--radius) + 8px);
+  padding: 16px;
+}
+.share-card-wrap .result-card { margin-bottom: 14px; }
+.share-card-wrap .score-box { margin-bottom: 0; }
+
 .result-card {
   background: linear-gradient(160deg, #ffffff 0%, #f1ecff 55%, #fdeefb 100%);
   border-radius: var(--radius);

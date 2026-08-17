@@ -17,22 +17,24 @@
 {% block content %}
 <div class="top-title">{{ category.emoji }} {{ category.short_title }} 결과</div>
 
-<div class="result-card" id="share-card">
-  <span class="tier-emoji">{{ tier.emoji }}</span>
-  <div class="tier-label">나의 유형은...</div>
-  <div class="tier-name">{{ tier.name }}</div>
-  <p class="tier-desc">{{ tier.desc }}</p>
-  <div class="share-watermark">{{ category.emoji }} {{ category.short_title }} 유형테스트</div>
-</div>
-
-<div class="score-box">
-  <h3>티어별 점수</h3>
-  {% for row in score_bars %}
-  <div class="score-row {% if row.is_best %}is-best{% endif %}">
-    <span class="s-name">{% if row.is_best %}👑 {% endif %}{{ row.tier.emoji }} {{ row.tier.name }}</span>
-    <span class="s-track"><span class="s-fill" style="width:{{ row.pct }}%"></span></span>
+<div class="share-card-wrap" id="share-card">
+  <div class="result-card">
+    <span class="tier-emoji">{{ tier.emoji }}</span>
+    <div class="tier-label">나의 유형은...</div>
+    <div class="tier-name">{{ tier.name }}</div>
+    <p class="tier-desc">{{ tier.desc }}</p>
+    <div class="share-watermark">{{ category.emoji }} {{ category.short_title }} 유형테스트</div>
   </div>
-  {% endfor %}
+
+  <div class="score-box">
+    <h3>티어별 점수</h3>
+    {% for row in score_bars %}
+    <div class="score-row {% if row.is_best %}is-best{% endif %}">
+      <span class="s-name">{% if row.is_best %}👑 {% endif %}{{ row.tier.emoji }} {{ row.tier.name }}</span>
+      <span class="s-track"><span class="s-fill" style="width:{{ row.pct }}%"></span></span>
+    </div>
+    {% endfor %}
+  </div>
 </div>
 
 <div class="share-box">
