@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from django.http import Http404
 from django.shortcuts import render, redirect
+from django.templatetags.static import static
 
 from .data import CATEGORIES, get_category, score_answers
 
@@ -74,6 +75,9 @@ def result(request, slug):
 
     other_categories = [c for c in CATEGORIES if c["slug"] != slug]
 
+    og_image_path = f"quiz/og/{slug}-{tier['code'].lower()}.png"
+    og_image_url = request.build_absolute_uri(static(og_image_path))
+
     return render(
         request,
         "quiz/result.html",
@@ -84,5 +88,22 @@ def result(request, slug):
             "share_text": category["share_copy"][variant],
             "share_variant": variant,
             "other_categories": other_categories,
+            "og_image_url": og_image_url,
         },
     )
+
+
+def og_preview(request, slug, tier_code):
+    """카카오톡 등 링크 미리보기 카드용 og:image를 만들기 위한 렌더 전용 뷰.
+    quiz/data.py에 있는 20개(4카테고리x5티어) 조합을 각각 1200x630으로
+    캡처해서 quiz/static/quiz/og/에 정적 파일로 저장해두고 실제로는 그 정적
+    파일을 서빙한다 (og:image는 매 요청마다 동적 렌더링할 필요 없음).
+    캡처 스크립트: scripts/generate_og_images.py 참고.
+    """
+    category = get_category(slug)
+    if category is None:
+        raise Http404("존재하지 않는 테스트입니다.")
+    tier = next((t for t in category["tiers"] if t["code"] == tier_code), None)
+    if tier is None:
+        raise Http404("존재하지 않는 티어입니다.")
+    return render(request, "quiz/og_card.html", {"category": category, "tier": tier})

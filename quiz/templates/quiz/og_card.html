@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>OG image</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: linear-gradient(160deg, #ffffff 0%, #f1ecff 55%, #fdeefb 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px;
+  }
+  .emoji { font-size: 150px; line-height: 1; margin-bottom: 22px; }
+  .label { font-size: 26px; font-weight: 700; color: #6b6478; margin-bottom: 10px; }
+  .name { font-size: 58px; font-weight: 800; color: #1f1b2e; margin-bottom: 28px; }
+  .desc { font-size: 28px; color: #1f1b2e; line-height: 1.6; max-width: 920px; margin-bottom: 44px; }
+  .watermark { font-size: 25px; font-weight: 700; color: #7c5cff; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="emoji">{{ tier.emoji }}</div>
+    <div class="label">나의 유형은...</div>
+    <div class="name">{{ tier.name }}</div>
+    <div class="desc">{{ tier.desc }}</div>
+    <div class="watermark">{{ category.emoji }} {{ category.short_title }} 유형테스트</div>
+  </div>
+</body>
+</html>

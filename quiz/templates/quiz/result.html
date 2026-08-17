@@ -2,8 +2,17 @@
 {% load static %}
 {% block title %}{{ tier.name }} | {{ category.title }}{% endblock %}
 {% block meta %}
+<meta property="og:type" content="website">
 <meta property="og:title" content="{{ tier.name }} - {{ category.title }}">
 <meta property="og:description" content="{{ tier.desc }}">
+<meta property="og:image" content="{{ og_image_url }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="{{ request.build_absolute_uri }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ tier.name }} - {{ category.title }}">
+<meta name="twitter:description" content="{{ tier.desc }}">
+<meta name="twitter:image" content="{{ og_image_url }}">
 {% endblock %}
 {% block content %}
 <div class="top-title">{{ category.emoji }} {{ category.short_title }} 결과</div>
