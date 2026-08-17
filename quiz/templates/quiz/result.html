@@ -37,6 +37,7 @@
 
 <div class="share-box">
   <p id="share-text-display">"{{ share_text }}"</p>
+  <div id="inapp-notice" class="inapp-notice" style="display:none"></div>
   <div class="share-actions">
     <button class="btn" id="share-btn">결과 공유하기</button>
     <a class="btn btn-ghost" href="{% url 'quiz:quiz' category.slug %}">다시 하기</a>
@@ -66,6 +67,32 @@
   const pageUrl = window.location.href;
   const fileName = tierName.replace(/\s+/g, "") + "_결과.png";
   const DEFAULT_LABEL = shareBtn.textContent;
+
+  // 카카오톡 등 인앱 브라우저는 navigator.share 자체를 지원 안 하는 경우가
+  // 많아서(웹뷰 제약), 공유 버튼을 눌러도 "왜 다운로드만 되지?" 하고 혼란스러울
+  // 수 있음. 미리 감지해서 안내 문구를 보여준다.
+  const ua = navigator.userAgent || "";
+  const isKakaoInApp = /KAKAOTALK/i.test(ua);
+  const isAndroid = /Android/i.test(ua);
+
+  if (isKakaoInApp) {
+    const notice = document.getElementById("inapp-notice");
+    notice.style.display = "block";
+    if (isAndroid) {
+      notice.innerHTML =
+        '📱 카카오톡 브라우저에서는 공유 기능이 제한돼요.<br>' +
+        '<button type="button" id="open-external-btn" class="inapp-link-btn">Chrome으로 열어서 공유하기</button>';
+      document.getElementById("open-external-btn").addEventListener("click", () => {
+        const target = pageUrl.replace(/^https?:\/\//, "");
+        window.location.href = "intent://" + target + "#Intent;scheme=https;package=com.android.chrome;end";
+      });
+    } else {
+      notice.innerHTML =
+        '📱 카카오톡 브라우저에서는 공유 기능이 제한돼요.<br>' +
+        '오른쪽 하단 <b>···</b> 메뉴 → <b>다른 브라우저로 열기</b>를 눌러주시면 카톡 공유가 바로 됩니다.<br>' +
+        '(지금 그대로 누르면 이미지가 다운로드만 돼요 — 다운로드된 사진을 채팅방에 직접 첨부해도 돼요!)';
+    }
+  }
 
   function setLabel(text, revertMs) {
     shareBtn.textContent = text;

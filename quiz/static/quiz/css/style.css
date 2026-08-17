@@ -229,7 +229,7 @@ a { color: inherit; text-decoration: none; }
 .score-box h3 { font-size: 13px; color: var(--text-muted); margin: 0 0 14px; }
 
 .score-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; opacity: 0.55; transition: opacity .2s ease; }
-.score-row .s-name { width: 108px; flex-shrink: 0; font-weight: 600; }
+.score-row .s-name { width: 108px; flex-shrink: 0; font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .score-row .s-track { display: block; flex: 1; height: 10px; background: var(--border); border-radius: 999px; overflow: hidden; }
 .score-row .s-fill { display: block; height: 100%; min-width: 2px; background: #c9c3e0; }
 
@@ -262,6 +262,30 @@ a { color: inherit; text-decoration: none; }
 
 .share-actions { display: flex; gap: 10px; }
 .share-actions .btn { flex: 1; }
+
+.inapp-notice {
+  background: #fff8e6;
+  border: 1px solid #f5d98a;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #6b5a1f;
+  text-align: left;
+  margin-bottom: 14px;
+}
+
+.inapp-link-btn {
+  margin-top: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
 
 .other-tests { margin-top: 28px; }
 .other-tests h3 { font-size: 14px; color: var(--text-muted); margin-bottom: 10px; }
