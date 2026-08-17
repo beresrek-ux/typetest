@@ -1,0 +1,15 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>{% block title %}유형테스트{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'quiz/css/style.css' %}">
+{% block meta %}{% endblock %}
+</head>
+<body>
+<div class="wrap">
+  {% block content %}{% endblock %}
+</div>
+</body>
+</html>

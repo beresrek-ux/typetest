@@ -1,0 +1,12 @@
+{% extends "quiz/base.html" %}
+{% block title %}{{ category.title }}{% endblock %}
+{% block content %}
+<div class="intro-card">
+  <span class="emoji">{{ category.emoji }}</span>
+  <h1>{{ category.title }}</h1>
+  <p>{{ category.intro }}</p>
+  <a class="btn" href="{% url 'quiz:quiz' category.slug %}">테스트 시작하기</a>
+  <div class="intro-meta">질문 {{ category.questions|length }}개 · 약 1분 소요</div>
+</div>
+<a class="back-link" href="{% url 'quiz:index' %}">← 다른 테스트 보기</a>
+{% endblock %}

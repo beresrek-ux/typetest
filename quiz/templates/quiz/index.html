@@ -1,0 +1,14 @@
+{% extends "quiz/base.html" %}
+{% block title %}유형테스트 모음{% endblock %}
+{% block content %}
+<div class="top-title">오늘의 <span class="accent">유형테스트</span> 🔮</div>
+
+<div class="cat-grid">
+  {% for cat in categories %}
+  <a class="cat-card" href="{% url 'quiz:landing' cat.slug %}">
+    <span class="emoji">{{ cat.emoji }}</span>
+    <span class="name">{{ cat.short_title }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

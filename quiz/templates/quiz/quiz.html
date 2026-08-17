@@ -1,0 +1,79 @@
+{% extends "quiz/base.html" %}
+{% block title %}{{ category.title }}{% endblock %}
+{% block content %}
+<div class="top-title">{{ category.emoji }} {{ category.short_title }}</div>
+
+{% if error %}<div class="error-msg">{{ error }}</div>{% endif %}
+
+<div class="q-counter" id="q-counter">1 / {{ category.questions|length }}</div>
+<div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+<form method="post" id="quiz-form" action="{% url 'quiz:quiz' category.slug %}">
+  {% csrf_token %}
+  {% for q in category.questions %}
+  <div class="q-card q-step" data-index="{{ forloop.counter0 }}" {% if not forloop.first %}style="display:none"{% endif %}>
+    <p class="q-text">{{ q.text }}</p>
+    {% for letter, text, _tier in q.choices %}
+    <button type="button" class="choice-btn" data-q="{{ forloop.parentloop.counter0 }}" data-letter="{{ letter }}">
+      {{ text }}
+    </button>
+    {% endfor %}
+    <input type="hidden" name="q{{ forloop.counter0 }}" id="input-q{{ forloop.counter0 }}" value="">
+  </div>
+  {% endfor %}
+</form>
+
+<div class="quiz-nav">
+  <button type="button" id="prev-btn" style="display:none">← 이전 문항</button>
+</div>
+
+<script>
+(function () {
+  const steps = Array.from(document.querySelectorAll(".q-step"));
+  const total = steps.length;
+  const counter = document.getElementById("q-counter");
+  const fill = document.getElementById("progress-fill");
+  const prevBtn = document.getElementById("prev-btn");
+  const form = document.getElementById("quiz-form");
+  let current = 0;
+
+  function updateProgress() {
+    counter.textContent = (current + 1) + " / " + total;
+    fill.style.width = Math.round(((current) / total) * 100) + "%";
+    prevBtn.style.display = current > 0 ? "inline-block" : "none";
+  }
+
+  function showStep(i) {
+    steps.forEach((s, idx) => { s.style.display = idx === i ? "" : "none"; });
+    current = i;
+    updateProgress();
+  }
+
+  steps.forEach((step) => {
+    const qIndex = step.dataset.index;
+    const hidden = document.getElementById("input-q" + qIndex);
+    const buttons = step.querySelectorAll(".choice-btn");
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        buttons.forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        hidden.value = btn.dataset.letter;
+        setTimeout(() => {
+          if (current < total - 1) {
+            showStep(current + 1);
+          } else {
+            form.submit();
+          }
+        }, 180);
+      });
+    });
+  });
+
+  prevBtn.addEventListener("click", () => {
+    if (current > 0) showStep(current - 1);
+  });
+
+  updateProgress();
+})();
+</script>
+{% endblock %}
