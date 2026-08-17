@@ -1,4 +1,5 @@
 {% extends "quiz/base.html" %}
+{% load static %}
 {% block title %}{{ tier.name }} | {{ category.title }}{% endblock %}
 {% block meta %}
 <meta property="og:title" content="{{ tier.name }} - {{ category.title }}">
@@ -7,11 +8,12 @@
 {% block content %}
 <div class="top-title">{{ category.emoji }} {{ category.short_title }} 결과</div>
 
-<div class="result-card">
+<div class="result-card" id="share-card">
   <span class="tier-emoji">{{ tier.emoji }}</span>
   <div class="tier-label">나의 유형은...</div>
   <div class="tier-name">{{ tier.name }}</div>
   <p class="tier-desc">{{ tier.desc }}</p>
+  <div class="share-watermark">{{ category.emoji }} {{ category.short_title }} 유형테스트</div>
 </div>
 
 <div class="score-box">
@@ -44,27 +46,88 @@
   </div>
 </div>
 
+<script src="{% static 'quiz/js/html-to-image.js' %}"></script>
 <script>
 (function () {
   const shareBtn = document.getElementById("share-btn");
-  const shareText = {{ share_text|default:""|escapejs }};
-  const pageTitle = {{ tier.name|escapejs }} + " - {{ category.title|escapejs }}";
+  const shareCard = document.getElementById("share-card");
+  const shareText = "{{ share_text|default:""|escapejs }}";
+  const tierName = "{{ tier.name|escapejs }}";
+  const pageTitle = tierName + " - {{ category.title|escapejs }}";
   const pageUrl = window.location.href;
+  const fileName = tierName.replace(/\s+/g, "") + "_결과.png";
+  const DEFAULT_LABEL = shareBtn.textContent;
 
-  shareBtn.addEventListener("click", async () => {
-    const fullText = shareText + "\n" + pageUrl;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: pageTitle, text: shareText, url: pageUrl });
-        return;
-      } catch (e) { /* 사용자가 취소했거나 실패 -> 클립보드로 폴백 */ }
+  function setLabel(text, revertMs) {
+    shareBtn.textContent = text;
+    if (revertMs) {
+      setTimeout(() => { shareBtn.textContent = DEFAULT_LABEL; }, revertMs);
     }
+  }
+
+  // 결과 카드를 PNG Blob으로 캡처. 이모지/그라데이션 배경은 htmlToImage가
+  // SVG foreignObject 경유로 브라우저 렌더링을 그대로 옮기는 방식이라 정상 캡처됨.
+  async function captureCardBlob() {
+    if (typeof htmlToImage === "undefined") {
+      throw new Error("html-to-image 로드 실패");
+    }
+    return await htmlToImage.toBlob(shareCard, {
+      pixelRatio: 2,
+      backgroundColor: getComputedStyle(shareCard).backgroundColor || "#ffffff",
+    });
+  }
+
+  function downloadBlob(blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function fallbackTextShare() {
+    const fullText = shareText + "\n" + pageUrl;
     try {
       await navigator.clipboard.writeText(fullText);
-      shareBtn.textContent = "링크가 복사됐어요!";
-      setTimeout(() => { shareBtn.textContent = "결과 공유하기"; }, 1800);
+      setLabel("링크가 복사됐어요!", 1800);
     } catch (e) {
       alert(fullText);
+    }
+  }
+
+  shareBtn.addEventListener("click", async () => {
+    shareBtn.disabled = true;
+    setLabel("이미지 만드는 중...");
+    try {
+      const blob = await captureCardBlob();
+      const file = new File([blob], fileName, { type: "image/png" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        // 모바일: 카톡/인스타 등 선택 가능한 OS 공유 시트로 이미지 전달
+        await navigator.share({ files: [file], title: pageTitle, text: shareText });
+        setLabel(DEFAULT_LABEL);
+      } else if (navigator.share) {
+        // Web Share API는 있지만 파일 공유는 미지원 -> 텍스트+링크로 공유
+        await navigator.share({ title: pageTitle, text: shareText, url: pageUrl });
+        setLabel(DEFAULT_LABEL);
+      } else {
+        // PC 등 Web Share API 자체가 없는 환경 -> 이미지 다운로드로 폴백
+        downloadBlob(blob);
+        setLabel("이미지 다운로드 완료!", 1800);
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        // 사용자가 공유 시트를 취소함 - 정상 케이스
+        setLabel(DEFAULT_LABEL);
+      } else {
+        console.error("공유 이미지 생성 실패:", err);
+        await fallbackTextShare();
+      }
+    } finally {
+      shareBtn.disabled = false;
     }
   });
 })();
