@@ -27,17 +27,27 @@ def quiz(request, slug):
         raise Http404("존재하지 않는 테스트입니다.")
 
     if request.method == "POST":
-        answers = []
-        for i in range(len(category["questions"])):
-            ans = request.POST.get(f"q{i}")
-            if ans not in ("A", "B", "C", "D"):
-                # 답 안 한 문항이 있으면 다시 퀴즈 화면으로
-                return render(
-                    request,
-                    "quiz/quiz.html",
-                    {"category": category, "error": "모든 문항에 답해줘!"},
-                )
-            answers.append(ans)
+        n_questions = len(category["questions"])
+        partial_answers = [request.POST.get(f"q{i}") for i in range(n_questions)]
+        missing_index = next(
+            (i for i, a in enumerate(partial_answers) if a not in ("A", "B", "C", "D")),
+            None,
+        )
+        if missing_index is not None:
+            # 터치 오차/네트워크 지연 등으로 문항 하나가 안 잡혀도 8개를
+            # 처음부터 다시 하게 만들지 않고, 이미 잡힌 답변은 그대로 두고
+            # 누락된 문항부터 재개시킨다.
+            return render(
+                request,
+                "quiz/quiz.html",
+                {
+                    "category": category,
+                    "error": "일부 문항이 저장되지 않았어! 이어서 답해줘.",
+                    "resume_index": missing_index,
+                    "initial_answers": partial_answers,
+                },
+            )
+        answers = partial_answers
 
         # 답변은 URL 쿼리파라미터(?a=ABCDABCD)에 실어서 넘긴다.
         # 세션에도 같이 저장해두지만(동일 브라우저 내 새로고침 등 대비),
@@ -49,7 +59,15 @@ def quiz(request, slug):
         request.session[f"result_{slug}"] = {"answers": answers}
         return redirect(f"{reverse('quiz:result', args=[slug])}?a={answer_param}")
 
-    return render(request, "quiz/quiz.html", {"category": category})
+    return render(
+        request,
+        "quiz/quiz.html",
+        {
+            "category": category,
+            "resume_index": 0,
+            "initial_answers": [None] * len(category["questions"]),
+        },
+    )
 
 
 def result(request, slug):

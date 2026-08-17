@@ -23,6 +23,8 @@
   {% endfor %}
 </form>
 
+{{ initial_answers|json_script:"initial-answers-data" }}
+
 <div class="quiz-nav">
   <button type="button" id="prev-btn" style="display:none">← 이전 문항</button>
 </div>
@@ -36,6 +38,13 @@
   const prevBtn = document.getElementById("prev-btn");
   const form = document.getElementById("quiz-form");
   let current = 0;
+  let transitioning = false; // 180ms 전환 중 탭 무시용 (더블탭이 다음 문항 버튼을 잘못 누르는 것 방지)
+  let submitted = false; // form.submit() 중복 호출 방지
+
+  // 서버가 되돌려준 기존 답변(문항 하나가 안 잡혀서 재개하는 경우)을 복원
+  const dataEl = document.getElementById("initial-answers-data");
+  const initialAnswers = dataEl ? JSON.parse(dataEl.textContent) : [];
+  const resumeIndex = {{ resume_index|default:0 }};
 
   function updateProgress() {
     counter.textContent = (current + 1) + " / " + total;
@@ -49,19 +58,47 @@
     updateProgress();
   }
 
+  // fromIndex 이후로 아직 hidden 값이 안 채워진 첫 문항을 찾는다.
+  // 재개(resume) 케이스에서 이미 답변된 문항들을 다시 누르게 하지 않고
+  // 곧바로 "진짜 비어있는" 다음 문항으로 건너뛰기 위함.
+  function findNextUnanswered(fromIndex) {
+    for (let i = fromIndex; i < total; i++) {
+      const h = document.getElementById("input-q" + i);
+      if (!h.value) return i;
+    }
+    return -1; // 전부 채워짐
+  }
+
   steps.forEach((step) => {
-    const qIndex = step.dataset.index;
+    const qIndex = Number(step.dataset.index);
     const hidden = document.getElementById("input-q" + qIndex);
     const buttons = step.querySelectorAll(".choice-btn");
+
+    // 이미 답변된 문항이면(재개 케이스) hidden 값 + 선택 표시 복원
+    const restored = initialAnswers[qIndex];
+    if (restored) {
+      hidden.value = restored;
+      buttons.forEach((b) => {
+        if (b.dataset.letter === restored) b.classList.add("selected");
+      });
+    }
+
     buttons.forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (transitioning) return; // 전환 애니메이션 중 탭은 무시
+        transitioning = true;
         buttons.forEach((b) => b.classList.remove("selected"));
         btn.classList.add("selected");
         hidden.value = btn.dataset.letter;
         setTimeout(() => {
-          if (current < total - 1) {
-            showStep(current + 1);
-          } else {
+          const next = findNextUnanswered(current + 1);
+          if (next !== -1) {
+            // 재개(resume) 케이스라 이후 문항이 이미 채워져 있으면 건너뛰고
+            // 진짜 안 채워진 다음 문항으로 바로 이동한다.
+            showStep(next);
+            transitioning = false;
+          } else if (!submitted) {
+            submitted = true;
             form.submit();
           }
         }, 180);
@@ -70,10 +107,10 @@
   });
 
   prevBtn.addEventListener("click", () => {
-    if (current > 0) showStep(current - 1);
+    if (current > 0 && !transitioning) showStep(current - 1);
   });
 
-  updateProgress();
+  showStep(Math.min(resumeIndex, total - 1));
 })();
 </script>
 {% endblock %}
