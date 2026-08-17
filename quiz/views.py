@@ -2,6 +2,7 @@
 from django.http import Http404
 from django.shortcuts import render, redirect
 from django.templatetags.static import static
+from django.urls import reverse
 
 from .data import CATEGORIES, get_category, score_answers
 
@@ -38,9 +39,15 @@ def quiz(request, slug):
                 )
             answers.append(ans)
 
-        # 세션에는 답변만 저장, 채점은 결과 페이지에서 매번 다시 계산
+        # 답변은 URL 쿼리파라미터(?a=ABCDABCD)에 실어서 넘긴다.
+        # 세션에도 같이 저장해두지만(동일 브라우저 내 새로고침 등 대비),
+        # 세션은 카카오톡 인앱브라우저 -> 크롬 등 "다른 브라우저로 열기"
+        # 상황에서 공유가 안 돼서(웹뷰마다 쿠키 저장소가 분리됨) 결과 페이지
+        # URL 자체가 답변을 갖고 있어야 어느 브라우저로 열어도 같은 결과가
+        # 재현된다.
+        answer_param = "".join(answers)
         request.session[f"result_{slug}"] = {"answers": answers}
-        return redirect("quiz:result", slug=slug)
+        return redirect(f"{reverse('quiz:result', args=[slug])}?a={answer_param}")
 
     return render(request, "quiz/quiz.html", {"category": category})
 
@@ -51,12 +58,22 @@ def result(request, slug):
     if category is None:
         raise Http404("존재하지 않는 테스트입니다.")
 
-    saved = request.session.get(f"result_{slug}")
-    if not saved or len(saved.get("answers", [])) != len(category["questions"]):
-        # 세션에 결과가 없으면 (직접 URL 접근 등) 퀴즈부터 다시
-        return redirect("quiz:quiz", slug=slug)
+    n_questions = len(category["questions"])
+    answer_param = request.GET.get("a", "")
+    valid_chars = set("ABCD")
 
-    tier, axis_result, tier_scores = score_answers(category, saved["answers"])
+    if len(answer_param) == n_questions and set(answer_param) <= valid_chars:
+        # URL에 답변이 실려있으면 세션 없이도 바로 채점 (다른 브라우저로
+        # 열어도, 공유받은 링크를 처음 여는 사람도 항상 동일하게 동작)
+        answers = list(answer_param)
+    else:
+        saved = request.session.get(f"result_{slug}")
+        if not saved or len(saved.get("answers", [])) != n_questions:
+            # URL 파라미터도 없고 세션에도 없으면 (직접 URL 접근 등) 퀴즈부터 다시
+            return redirect("quiz:quiz", slug=slug)
+        answers = saved["answers"]
+
+    tier, axis_result, tier_scores = score_answers(category, answers)
 
     # 티어별 상대 친화도 (막대그래프용) - 1등 티어를 표시에서 구분하기 위해 is_best 플래그 추가
     score_bars = [
